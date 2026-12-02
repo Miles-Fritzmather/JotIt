@@ -465,6 +465,7 @@ body,
 	.milkdown-list-item-block
 	li:has(> .label-wrapper > .label.checked)
 	> .children
+	> .content-dom
 	> p {
 	text-decoration: line-through !important;
 	text-decoration-color: rgb(255 255 255 / 0.45) !important;

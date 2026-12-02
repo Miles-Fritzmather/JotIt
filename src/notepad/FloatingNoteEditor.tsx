@@ -20,6 +20,7 @@ import {
 	setHideOnScreenShare,
 	setPasteWithFormatting,
 	setStrikeCompletedTasks,
+	subscribeStrikeCompletedTasks,
 } from "../theme";
 import { IconButton } from "./Button";
 import {
@@ -66,6 +67,7 @@ const FloatingNoteEditor = () => {
 	const [strikeCompletedTasks, setStrikeCompletedTasksState] = useState(true);
 	const [settingsError, setSettingsError] = useState<string | null>(null);
 	const searchInputRef = useRef<HTMLInputElement>(null);
+	const notePickerRef = useRef<HTMLDivElement>(null);
 	const findInputRef = useRef<HTMLInputElement>(null);
 	const [editorZoom, setEditorZoom] = useState(loadEditorZoom);
 	const [isFindOpen, setIsFindOpen] = useState(false);
@@ -332,6 +334,33 @@ const FloatingNoteEditor = () => {
 	}, [isSearchOpen]);
 
 	useEffect(() => {
+		if (!isSearchOpen) {
+			return;
+		}
+
+		const handleOutsidePointerDown = (event: PointerEvent) => {
+			const target = event.target;
+			if (
+				target instanceof Node &&
+				notePickerRef.current &&
+				!notePickerRef.current.contains(target)
+			) {
+				setIsSearchOpen(false);
+				setSearchQuery("");
+			}
+		};
+
+		window.addEventListener("pointerdown", handleOutsidePointerDown, {
+			capture: true,
+		});
+		return () => {
+			window.removeEventListener("pointerdown", handleOutsidePointerDown, {
+				capture: true,
+			});
+		};
+	}, [isSearchOpen]);
+
+	useEffect(() => {
 		if (!isFindOpen) {
 			return;
 		}
@@ -438,6 +467,29 @@ const FloatingNoteEditor = () => {
 			if (accentSaveTimerRef.current !== null) {
 				window.clearTimeout(accentSaveTimerRef.current);
 			}
+		};
+	}, []);
+
+	useEffect(() => {
+		let disposed = false;
+		let unlisten: (() => void) | undefined;
+		void subscribeStrikeCompletedTasks((enabled) => {
+			setStrikeCompletedTasksState(enabled);
+		})
+			.then((stopListening) => {
+				if (disposed) {
+					stopListening();
+				} else {
+					unlisten = stopListening;
+				}
+			})
+			.catch(() => {
+				// The initial settings load above still provides the persisted fallback.
+			});
+
+		return () => {
+			disposed = true;
+			unlisten?.();
 		};
 	}, []);
 
@@ -665,7 +717,10 @@ const FloatingNoteEditor = () => {
 				<span className="text-error">{cleanError}</span>
 			</HStack>
 			{isSearchOpen ? (
-				<div className="absolute inset-x-4 top-14 z-40 overflow-hidden rounded-lg border border-white/15 bg-neutral-950/10 backdrop-blur-2xl">
+				<div
+					ref={notePickerRef}
+					className="absolute inset-x-4 top-14 z-40 overflow-hidden rounded-lg border border-white/15 bg-neutral-950/10 backdrop-blur-2xl"
+				>
 					<input
 						ref={searchInputRef}
 						value={searchQuery}
