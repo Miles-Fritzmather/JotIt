@@ -1,6 +1,7 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub mod agent;
 mod notepad;
 
 use tauri::Manager;

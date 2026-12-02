@@ -140,7 +140,7 @@ fn note_path_for_id(notes_dir: &Path, id: &str) -> Result<PathBuf, String> {
     Ok(notes_dir.join(format!("{id}.{NOTE_EXTENSION}")))
 }
 
-fn note_id_from_path(path: &Path) -> Option<String> {
+pub(crate) fn note_id_from_path(path: &Path) -> Option<String> {
     let extension = path.extension()?.to_str()?;
     if extension != NOTE_EXTENSION {
         return None;
@@ -170,7 +170,7 @@ fn normalized_title(value: &str) -> Option<String> {
     Some(truncated)
 }
 
-fn title_from_markdown(markdown: &str) -> String {
+pub(crate) fn title_from_markdown(markdown: &str) -> String {
     for line in markdown.lines() {
         let trimmed = line.trim();
         if let Some(heading) = trimmed.strip_prefix("# ") {
