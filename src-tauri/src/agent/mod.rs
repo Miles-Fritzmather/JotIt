@@ -2,6 +2,7 @@
 //! notes. See docs/design/agent-tags-and-markdown-polish.md.
 
 pub mod config;
+pub mod opencode;
 pub mod parse;
 pub mod state;
 
