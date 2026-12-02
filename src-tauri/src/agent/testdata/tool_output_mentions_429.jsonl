@@ -1,0 +1,3 @@
+{"type":"tool_use","timestamp":1,"sessionID":"ses_fixture","part":{"type":"tool","tool":"shell","state":{"status":"completed","input":{"command":"curl x"},"output":"HTTP 429 rate limit exceeded unauthorized 401"}}}
+{"type":"text","timestamp":2,"sessionID":"ses_fixture","part":{"type":"text","text":"The API returned 429 rate limit."}}
+{"type":"step_finish","timestamp":3,"sessionID":"ses_fixture","part":{"type":"step-finish","reason":"stop"}}

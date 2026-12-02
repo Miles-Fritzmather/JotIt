@@ -1,0 +1,2 @@
+{"type":"step_start","timestamp":1,"sessionID":"ses_fixture","part":{"type":"step-start"}}
+{"type":"error","timestamp":2,"sessionID":"ses_fixture","error":{"type":"provider.api-error","message":"429 Too Many Requests: You have exceeded your usage limit. Try again later."}}

@@ -452,15 +452,16 @@ Runner writes `<workspace>/opencode.json` each run using the current (non-deprec
     { "action": "external_directory", "resource": "*",              "effect": "deny" },
     { "action": "question",           "resource": "*",              "effect": "deny" },
     { "action": "doom_loop",          "resource": "*",              "effect": "deny" },
-    { "action": "bash", "resource": "git push*",       "effect": "deny" },
-    { "action": "bash", "resource": "git remote add*", "effect": "deny" },
-    { "action": "bash", "resource": "gh *",            "effect": "deny" },
-    { "action": "bash", "resource": "sudo *",          "effect": "deny" },
-    { "action": "bash", "resource": "launchctl *",     "effect": "deny" },
-    { "action": "bash", "resource": "crontab *",       "effect": "deny" },
-    { "action": "bash", "resource": "brew *",          "effect": "deny" },
-    { "action": "bash", "resource": "npm install -g*", "effect": "deny" },
-    { "action": "bash", "resource": "npm i -g*",       "effect": "deny" }
+    { "action": "skill",              "resource": "*",              "effect": "deny" },
+    { "action": "shell", "resource": "git push*",       "effect": "deny" },
+    { "action": "shell", "resource": "git remote add*", "effect": "deny" },
+    { "action": "shell", "resource": "gh *",            "effect": "deny" },
+    { "action": "shell", "resource": "sudo *",          "effect": "deny" },
+    { "action": "shell", "resource": "launchctl *",     "effect": "deny" },
+    { "action": "shell", "resource": "crontab *",       "effect": "deny" },
+    { "action": "shell", "resource": "brew *",          "effect": "deny" },
+    { "action": "shell", "resource": "npm install -g*", "effect": "deny" },
+    { "action": "shell", "resource": "npm i -g*",       "effect": "deny" }
   ]
 }
 ```
@@ -732,4 +733,26 @@ tags into a **temporary** data dir, runs `--agent-run --dry-run`, runs a real jo
 
 ## 18. Spike findings
 
-_To be filled in during implementation step 2._
+Verified on opencode v2.4.3 with `claude-agent/haiku` / `claude-agent/sonnet` (fixtures in
+`src-tauri/src/agent/testdata/`):
+
+- `opencode --standalone run --format json` emits JSONL events: `step_start`, `tool_use`
+  (`part.tool`, `part.state.{status,input,output,error}`), `text` (`part.text`), `step_finish`
+  (`part.reason`, `part.tokens`), `error` (`error.{type,message}`). Every event has `sessionID`.
+- `--standalone`: tool subprocesses inherit the CLI env (`$GH_CONFIG_DIR` echoed the runner value).
+- `OPENCODE_CONFIG_DIR=<mirror>` replaces global `AGENTS.md` (mirror AGENTS.md content was seen;
+  global "caveman" instructions were not). Providers from the mirrored `opencode.jsonc` resolve.
+- Skills were still listed from `~/.claude/skills`/`~/.agents/skills` until
+  `OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1` plus a `skill` deny rule; with both, the agent reported
+  no skills tool.
+- The shell tool's permission action is **`shell`**, not `bash` (doc 9.3 updated). A denied call
+  returns tool `status:"error"`, `error:"Permission denied: shell"`, and the agent continues.
+- `permissions` ruleset precedence is **last match wins** (`*` allow first, specific denies after).
+- Session continuation with a different model works: `-s <id> -m <other model>` keeps context.
+- `-s <arbitrary id>` creates a session with that id (`ses_jotitfixedid0001` accepted), so the
+  runner pre-assigns `ses_jotit_<shortHash>_<runId>` (alnum/underscore only) and does not need to parse it.
+- Unknown model: exit 1, `{"type":"error","error":{"type":"provider.no-route",...}}`.
+- Rate-limit/usage error shape not reproducible on demand; classifier relies on regex over error
+  messages (synthetic fixture `rate_limit_synthetic.jsonl`). Real shapes get added when seen in
+  `opencode.jsonl` logs.
+- SIGTERM behaviour not re-tested; runner always escalates to SIGKILL after 10 s.
