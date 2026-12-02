@@ -1,6 +1,6 @@
 # Design: Agent Tags (overnight opencode automation) + Notion-style Markdown Polish
 
-Status: Draft v2 (revised after review) · Branch: `feature/agent-tags-markdown-polish` · Worktree: `../JotIt-agent-tags`
+Status: Draft v3 (approved after review round 2) · Branch: `feature/agent-tags-markdown-polish` · Worktree: `../JotIt-agent-tags`
 
 ## 1. Goals
 
@@ -290,8 +290,9 @@ cleared by the runner when it acts on them; runner writes always start from the 
 1. Mark `running`, create `runId` (local time `YYYYMMDD-HHMMSS`), artifacts dir.
 2. Prepare workspace by tag (section 8).
 3. Write per-workspace `opencode.json` permission guardrails (section 9), overwriting each run.
-4. Build prompt (section 10). Delete any existing `JOTIT_RESULT.json` in the workspace before
-   **every** attempt, so a stale result from a previous run/model is never read.
+4. Build prompt (section 10). Before **every** attempt: if `JOTIT_RESULT.json` exists, read and
+   keep its parsed content in memory (used for give-up escalation), then delete it so a stale
+   result is never read as the new one.
 5. For each model in `config.models` (in order):
    - First attempt: `opencode run --model <m> --format json --auto --archived --title "JotIt <tag>: <heading>" <prompt>`
      with `cwd = workspace`. Prompt passed via `--file prompt.md` plus a short message
@@ -401,10 +402,16 @@ same dir also holds `opencode.jsonc` with the `claude-agent` provider setup and 
 provider, which the runner **needs**.
 
 - Runner builds `<agentDir>/opencode-config/` before each run:
-  - copies `~/.config/opencode/opencode.jsonc` (or `.json`) verbatim,
+  - copies `~/.config/opencode/opencode.jsonc` (or `.json`), parsed as JSONC, with the keys
+    `permission`, `permissions`, `instructions`, `agent`, `policies` removed (they could weaken
+    guardrails or re-introduce global instructions),
   - symlinks `package.json`, `package-lock.json`, `node_modules/`, `plugins/` if present,
   - does **not** copy/symlink `AGENTS.md`, `skills/`, `commands/`, `agents/`.
   - writes its own `AGENTS.md` = the unattended preamble (10.1).
+- **Every** agent invocation (first attempt and `--session` continuations) uses `opencode
+  --standalone run …`, so opencode runs in-process with the runner-provided env instead of the
+  shared background service (whose tools would inherit the service's env, bypassing 9.1/9.2).
+  There is no fallback to the background service.
 - Child env: `OPENCODE_CONFIG_DIR=<agentDir>/opencode-config`, `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT=1`,
   `OPENCODE_DISABLE_CLAUDE_CODE_SKILLS=1`, `OPENCODE_DISABLE_AUTOUPDATE=1`.
 - Spike must verify: (a) `OPENCODE_CONFIG_DIR` replaces (not adds to) the global dir for
@@ -421,7 +428,8 @@ Child env for opencode (applies to all tool subprocesses):
 - `GH_CONFIG_DIR=<agentDir>/sandbox/gh` (empty dir) so `gh` sees no login
 - `GIT_CONFIG_GLOBAL=<agentDir>/sandbox/gitconfig` containing only `user.name`/`user.email`
   copied from the user's global git config and `credential.helper=` (empty, disables osxkeychain)
-- `GIT_CONFIG_NOSYSTEM=1`, `GIT_TERMINAL_PROMPT=0`, `GIT_ASKPASS=/usr/bin/false`
+- `GIT_CONFIG_NOSYSTEM=1`, `GIT_TERMINAL_PROMPT=0`, `GIT_ASKPASS=/usr/bin/false`,
+  `GIT_SSH_COMMAND=/usr/bin/false` (blocks `git push git@github.com:…` with the user's ssh keys)
 - The `@build` workspace has **no `origin` remote** during the agent run. The runner adds/restores
   it only in finalize, with the normal environment, for its own push/PR.
 
@@ -613,10 +621,13 @@ are Notion-dark equivalents adapted to the translucent backdrop.
 - The 13px base is currently set in ~6 places (several `!important`, e.g. lines ~33, 90, 199, 216,
   229). **Replace** those values with a single variable `--note-font-size: 15px` defined on
   `#floating-note-editor .milkdown`; do not add overriding rules on top.
-- Accent: use the existing `--color-accent` CSS var everywhere (no hardcoded accent colors).
+- Accent: use the existing `--color-accent` CSS var (a hex color) as-is; for alpha variants use
+  `color-mix(in srgb, var(--color-accent) N%, transparent)` (pattern already used in markdown.css).
+  No hardcoded accent colors.
 - Crepe DOM targets (verified in `@milkdown/crepe/lib/theme/common/*.css`):
   `.milkdown-code-block` (+ `.cm-editor`, `.tools`, `.language-button`, `.language-picker`,
-  `.copy-button`, `.preview-panel`), `.milkdown-table-block`, `.milkdown-image-block`
+  `.preview-panel`; the copy button is `.copy-button` per the existing `flashCopyFeedback` in
+  `Milkdown.tsx`), `.milkdown-table-block`, `.milkdown-image-block`
   (+ `.image-wrapper`, `.caption-input`), `.milkdown-image-inline`,
   `.milkdown-list-item-block` (+ `.list-item`, `.label-wrapper`, `.label.bullet|checked|unchecked`),
   `.milkdown-link-preview`, `.milkdown-link-edit`, `.milkdown-toolbar`, `.milkdown-slash-menu`.
@@ -691,7 +702,8 @@ tags into a **temporary** data dir, runs `--agent-run --dry-run`, runs a real jo
 1. Design doc.
 2. **Spike** (no product code): capture `opencode run --format json` fixtures (success, model
    unavailable, and a rate-limit/usage error if reproducible) into `src-tauri/src/agent/testdata/`;
-   verify `OPENCODE_CONFIG_DIR` isolation (9.1), `permissions` action names + precedence (9.3),
+   verify `--standalone` tool subprocesses inherit the CLI env (e.g. a bash tool printing
+   `$GH_CONFIG_DIR`), `OPENCODE_CONFIG_DIR` isolation (9.1), `permissions` action names + precedence (9.3),
    `--session <new id>` behavior, and SIGTERM handling. Record findings in this doc (section 18).
    Use the cheapest available model for the spike.
 3. `agent::parse` + tests.
@@ -712,8 +724,7 @@ tags into a **temporary** data dir, runs `--agent-run --dry-run`, runs a real jo
 - `opencode run --format json` success-event schema and rate-limit error types unverified → spike.
 - `permissions` precedence and action names unverified → spike; deprecated `permission` is fallback.
 - Agent can read user-readable files and use the network (9.2 residual risks).
-- `opencode run` uses the background service by default; under launchd prefer `--standalone` if the
-  service is not running. Runner tries default, falls back to `--standalone` on connection error.
+- `--standalone` is mandatory (9.1). Spike confirms tool subprocesses inherit the CLI env under it.
 - Agents with `--auto` can still do damage inside the workspace or via allowed commands; guardrails
   reduce but do not eliminate risk. Documented in README.
 - Mac asleep at 01:00 → runs at next wake (launchd behavior); laptop lid closed on battery may delay.
