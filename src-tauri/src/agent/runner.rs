@@ -1006,11 +1006,13 @@ exit 3
         std::env::set_var("GH_TOKEN", "secret");
         fs::create_dir_all(data.path().join("notes")).unwrap();
         fs::write(data.path().join("notes/n1.md"), note).unwrap();
-        let mut cfg = AgentConfig::default();
-        cfg.models = models.iter().map(|m| m.to_string()).collect();
-        cfg.ideas_directory = ideas.path().display().to_string();
-        cfg.max_minutes_per_job = max_minutes;
-        cfg.enabled = true;
+        let cfg = AgentConfig {
+            models: models.iter().map(|m| m.to_string()).collect(),
+            ideas_directory: ideas.path().display().to_string(),
+            max_minutes_per_job: max_minutes,
+            enabled: true,
+            ..Default::default()
+        };
         // bypass validate() for short test timeouts
         let raw = serde_json::to_string(&cfg).unwrap();
         fs::create_dir_all(data.path().join("agent")).unwrap();

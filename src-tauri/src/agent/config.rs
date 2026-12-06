@@ -167,8 +167,10 @@ mod tests {
     fn validation() {
         assert_eq!(parse_schedule_time("01:30"), Ok((1, 30)));
         assert!(parse_schedule_time("24:00").is_err());
-        let mut cfg = AgentConfig::default();
-        cfg.models = vec![" ".into()];
+        let cfg = AgentConfig {
+            models: vec![" ".into()],
+            ..Default::default()
+        };
         assert!(cfg.validate().is_err());
     }
 
