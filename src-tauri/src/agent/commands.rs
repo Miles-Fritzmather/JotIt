@@ -94,6 +94,7 @@ pub struct JobView {
     note_title: Option<String>,
     heading_path: Vec<String>,
     heading_line: Option<usize>,
+    occurrence: Option<usize>,
     status: JobStatus,
     in_note: bool,
     edited_since_last_run: bool,
@@ -133,6 +134,7 @@ fn view(job: Option<&JobState>, section: Option<&TaggedSection>) -> Option<JobVi
         note_title: section.map(|s| s.note_title.clone()),
         heading_path,
         heading_line: section.map(|s| s.heading_line),
+        occurrence: section.map(|s| s.occurrence),
         status,
         in_note: section.is_some(),
         edited_since_last_run: match (&last_run, section) {

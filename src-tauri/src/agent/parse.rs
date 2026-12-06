@@ -46,6 +46,8 @@ pub struct TaggedSection {
     pub heading_path: Vec<String>,
     /// 0-based line of the section heading (0 for the implicit root section).
     pub heading_line: usize,
+    /// Index among sections of this note with the identical heading path (root section = 0).
+    pub occurrence: usize,
     pub section_markdown: String,
     pub content_hash: String,
     pub job_id: String,
@@ -369,6 +371,7 @@ pub fn parse_tagged_sections(note_id: &str, note_title: &str, markdown: &str) ->
                 note_title: note_title.to_string(),
                 heading_path: path.clone(),
                 heading_line,
+                occurrence,
                 section_markdown,
                 content_hash,
                 job_id,

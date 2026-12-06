@@ -32,6 +32,8 @@ import {
 	registerEditorView,
 	unregisterEditorView,
 } from "./editorBridge";
+import { createAgentTagSuggestPlugin } from "./agentTagSuggest";
+import { createAgentTagsPlugin } from "./agentTags";
 import { createEditorSearchPlugin } from "./editorSearch";
 import { createFormattingShortcutsPlugin } from "./formattingShortcuts";
 import { createHeadingFoldPlugin } from "./headingFold";
@@ -393,11 +395,14 @@ export const MilkdownEditor: FC<MilkdownEditorProps> = ({
 				// Prepend so our bindings get first chance; handlers return false when they don't apply
 				// (e.g. Mod-Enter outside a todo), letting Crepe's defaults run.
 				ctx.update(prosePluginsCtx, (plugins) => [
+					// First so Enter/Tab/arrows select a suggestion while the @ popup is open.
+					createAgentTagSuggestPlugin(),
 					...createPasteFormattingPlugins(ctx),
 					createFormattingShortcutsPlugin(ctx),
 					listShortcutsPlugin(ctx),
 					createEditorSearchPlugin(publishEditorSearchState),
 					createHeadingFoldPlugin(),
+					createAgentTagsPlugin(noteId),
 					...plugins,
 				]);
 

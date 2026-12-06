@@ -16,6 +16,7 @@ export type ShortcutActionId =
 	| "findInNote"
 	| "openSettings"
 	| "deleteNote"
+	| "agentQueue"
 	| "bold"
 	| "italic"
 	| "underline"
@@ -67,6 +68,12 @@ export const SHORTCUT_DEFINITIONS: ShortcutDefinition[] = [
 		label: "Delete note",
 		group: "General",
 		defaultBinding: "Ctrl+X",
+	},
+	{
+		id: "agentQueue",
+		label: "Agent queue",
+		group: "General",
+		defaultBinding: "Cmd+Shift+A",
 	},
 	{ id: "bold", label: "Bold", group: "Formatting", defaultBinding: "Cmd+B" },
 	{ id: "italic", label: "Italic", group: "Formatting", defaultBinding: "Cmd+I" },
