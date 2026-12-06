@@ -34,6 +34,7 @@ import {
 } from "./editorBridge";
 import { createAgentTagSuggestPlugin } from "./agentTagSuggest";
 import { createAgentTagsPlugin } from "./agentTags";
+import { notionCodeTheme } from "./codeTheme";
 import { createEditorSearchPlugin } from "./editorSearch";
 import { createFormattingShortcutsPlugin } from "./formattingShortcuts";
 import { createHeadingFoldPlugin } from "./headingFold";
@@ -332,6 +333,9 @@ export const MilkdownEditor: FC<MilkdownEditorProps> = ({
 				featureConfigs: {
 					[Crepe.Feature.Cursor]: {
 						virtual: false,
+					},
+					[Crepe.Feature.CodeMirror]: {
+						theme: notionCodeTheme,
 					},
 					[Crepe.Feature.Toolbar]: {
 						buildToolbar: (builder) => {
