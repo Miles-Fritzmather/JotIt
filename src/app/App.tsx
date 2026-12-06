@@ -14,6 +14,7 @@ import {
 import { setShortcutOverrides } from "../notepad/lib/shortcuts";
 import { pickAndImportMarkdownFiles } from "../notepad/notes";
 import { ShortcutSettings } from "../notepad/ShortcutSettings";
+import { AgentSettings } from "../notepad/agent/AgentSettings";
 import "./App.css";
 
 function messageFromError(error: unknown) {
@@ -333,6 +334,8 @@ function App() {
 					Strike through grays out checked to-do items.
 				</p>
 			</section>
+
+			<AgentSettings onError={setError} />
 
 			<ShortcutSettings onError={setError} />
 

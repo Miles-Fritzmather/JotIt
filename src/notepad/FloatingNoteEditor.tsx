@@ -48,6 +48,7 @@ import { useFocus } from "./providers/useFocus";
 import { useNotes } from "./providers/useNotes";
 import "./styling/main.css";
 import TableOfContents from "./TableOfContents";
+import { AgentSettings } from "./agent/AgentSettings";
 import { AgentHoverCard } from "./agent/HoverCard";
 import { QueuePanel } from "./agent/QueuePanel";
 import { OPEN_QUEUE_EVENT, startAgentStore } from "./agent/store";
@@ -1120,6 +1121,7 @@ const FloatingNoteEditor = () => {
 										Strike through grays out checked to-do items.
 									</p>
 								</section>
+								<AgentSettings onError={setSettingsError} />
 								<ShortcutSettings
 									onError={setSettingsError}
 									onRecordingChange={handleShortcutRecordingChange}
