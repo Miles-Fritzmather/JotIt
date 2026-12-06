@@ -2,8 +2,11 @@
 //! notes. See docs/design/agent-tags-and-markdown-polish.md.
 
 pub mod config;
+pub mod git;
 pub mod opencode;
 pub mod parse;
+pub mod prompts;
+pub mod runner;
 pub mod state;
 
 use std::{

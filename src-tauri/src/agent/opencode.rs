@@ -326,6 +326,8 @@ pub struct AttemptOutput {
     /// (error.type, error.message) from `type:"error"` events.
     pub errors: Vec<(String, String)>,
     pub stderr: String,
+    /// The model started at least one step (so the session holds useful context).
+    pub had_steps: bool,
 }
 
 /// Run one opencode invocation, appending stdout JSONL to `log_path`.
@@ -408,6 +410,7 @@ pub fn run_attempt(
     f.seek(SeekFrom::Start(start_offset)).map_err(|e| e.to_string())?;
     f.read_to_string(&mut tail).ok();
     out.errors = error_events(&tail);
+    out.had_steps = tail.contains("\"step_start\"");
     let mut err_text = String::new();
     if let Ok(mut ef) = fs::File::open(inv.stderr_path) {
         ef.seek(SeekFrom::Start(stderr_offset)).ok();
