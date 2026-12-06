@@ -624,6 +624,9 @@ pub fn run() {
             if let Err(error) = settings::sync_start_on_login(app.handle()) {
                 eprintln!("start on login: {error}");
             }
+            if let Err(error) = agent::commands::sync_launch_agent(app.handle()) {
+                eprintln!("agent launch agent: {error}");
+            }
             Ok(())
         });
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -646,7 +649,20 @@ pub fn run() {
         settings::set_start_on_login,
         settings::set_shortcut,
         settings::reveal_notes_directory,
-        settings::open_settings
+        settings::open_settings,
+        agent::commands::agent_get_config,
+        agent::commands::agent_set_config,
+        agent::commands::agent_list_jobs,
+        agent::commands::agent_get_status,
+        agent::commands::agent_run_now,
+        agent::commands::agent_rerun,
+        agent::commands::agent_skip,
+        agent::commands::agent_cancel,
+        agent::commands::agent_read_report,
+        agent::commands::agent_automation_preview,
+        agent::commands::agent_activate_automation,
+        agent::commands::agent_list_models,
+        agent::commands::agent_open_path
     ]);
 
     builder
