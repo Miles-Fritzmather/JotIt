@@ -1,4 +1,4 @@
-//! Persistent application settings (accent color) plus the on-demand settings window.
+//! Persistent application settings plus the on-demand settings window.
 //! The notepad window never opens or owns this window; it only asks Rust to show it.
 
 use std::{collections::HashMap, fs, path::PathBuf};
@@ -14,6 +14,9 @@ const SETTINGS_LABEL: &str = "main";
 
 /// Emitted to every webview when the accent changes so each window restyles live.
 pub const ACCENT_CHANGED_EVENT: &str = "settings://accent-changed";
+/// Emitted so an already-open notepad immediately reflects the completed-task preference.
+pub const STRIKE_COMPLETED_TASKS_CHANGED_EVENT: &str =
+    "settings://strike-completed-tasks-changed";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -36,6 +39,10 @@ fn default_strike_completed_tasks() -> bool {
     true
 }
 
+fn default_start_on_login() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct StoredSettings {
@@ -49,6 +56,9 @@ struct StoredSettings {
     /// Gray out and strike through checked to-do items in the editor.
     #[serde(default = "default_strike_completed_tasks")]
     strike_completed_tasks: bool,
+    /// Keep the background shortcut service available after the user logs in.
+    #[serde(default = "default_start_on_login")]
+    start_on_login: bool,
     /// Shortcut overrides by action id (e.g. "bold" → "Cmd+Shift+B"). Actions without an entry
     /// use the frontend's defaults; "toggleNotepad" is also read by the Rust global shortcut.
     #[serde(default)]
@@ -63,6 +73,7 @@ impl Default for StoredSettings {
             paste_with_formatting: default_paste_with_formatting(),
             hide_on_screen_share: false,
             strike_completed_tasks: default_strike_completed_tasks(),
+            start_on_login: default_start_on_login(),
             shortcuts: HashMap::new(),
         }
     }
@@ -77,6 +88,7 @@ pub struct SettingsView {
     paste_with_formatting: bool,
     hide_on_screen_share: bool,
     strike_completed_tasks: bool,
+    start_on_login: bool,
     shortcuts: HashMap<String, String>,
     notes_directory: String,
 }
@@ -130,9 +142,49 @@ pub fn get_settings<R: Runtime>(app: AppHandle<R>) -> Result<SettingsView, Strin
         paste_with_formatting: stored.paste_with_formatting,
         hide_on_screen_share: stored.hide_on_screen_share,
         strike_completed_tasks: stored.strike_completed_tasks,
+        start_on_login: start_on_login_enabled(&app).unwrap_or(stored.start_on_login),
         shortcuts: stored.shortcuts,
         notes_directory,
     })
+}
+
+fn start_on_login_enabled<R: Runtime>(app: &AppHandle<R>) -> Result<bool, String> {
+    use tauri_plugin_autostart::ManagerExt;
+
+    app.autolaunch().is_enabled().map_err(|e| e.to_string())
+}
+
+fn apply_start_on_login<R: Runtime>(app: &AppHandle<R>, enabled: bool) -> Result<(), String> {
+    use tauri_plugin_autostart::ManagerExt;
+
+    let manager = app.autolaunch();
+    if enabled {
+        manager.enable()
+    } else {
+        manager.disable()
+    }
+    .map_err(|e| e.to_string())
+}
+
+/// Reconcile the OS login item with the saved preference during every launch. The serde default
+/// makes this opt-out for both new installs and settings files created by older versions.
+pub(crate) fn sync_start_on_login<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
+    let stored = load_settings(app);
+    apply_start_on_login(app, stored.start_on_login)
+}
+
+#[tauri::command]
+pub fn set_start_on_login<R: Runtime>(
+    app: AppHandle<R>,
+    start_on_login: bool,
+) -> Result<(), String> {
+    // Change the OS registration first. If it fails, leave the saved preference untouched so the
+    // settings UI does not claim a state that macOS did not accept.
+    apply_start_on_login(&app, start_on_login)?;
+
+    let mut stored = load_settings(&app);
+    stored.start_on_login = start_on_login;
+    save_settings(&app, &stored)
 }
 
 #[tauri::command]
@@ -142,7 +194,12 @@ pub fn set_strike_completed_tasks<R: Runtime>(
 ) -> Result<(), String> {
     let mut stored = load_settings(&app);
     stored.strike_completed_tasks = strike_completed_tasks;
-    save_settings(&app, &stored)
+    save_settings(&app, &stored)?;
+    app.emit(
+        STRIKE_COMPLETED_TASKS_CHANGED_EVENT,
+        strike_completed_tasks,
+    )
+    .map_err(|e| e.to_string())
 }
 
 pub(crate) fn hide_on_screen_share_enabled<R: Runtime>(app: &AppHandle<R>) -> bool {

@@ -14,6 +14,8 @@ Built with [Tauri 2](https://v2.tauri.app/), React, and [Milkdown](https://milkd
 - **macOS-native chrome** — Liquid Glass or blur backdrop (native `NSGlassEffectView` / `NSVisualEffectView`), transparent panel, and focus-aware styling. The glass effect I thought would be cooler than it was so set as an optional toggle on.
 - **Customizable accent color** — the accent color is used everywhere so choose wisely!
 - **Runs in the background** — no dock icon while only the notepad is active and opens instantly.
+- **Overnight agents** — tag a heading section with `@build`, `@research` or `@automate` and an [opencode](https://opencode.ai) agent works on it overnight. See [Overnight agents](#overnight-agents).
+- **Notion-style reading** — centered reading width, larger type, framed code blocks with syntax colors, clean tables, nested bullets, rounded checkboxes and heading level markers on hover.
 
 ## Requirements
 
@@ -75,6 +77,7 @@ Press again while the notepad is focused to hide it. Focus returns to the app yo
 | Zoom in / out / reset | **⌘+** / **⌘-** / **⌘0** |
 | Delete note (confirm) | **Ctrl+X** |
 | Paste alternate mode | **⌘⇧V** |
+| Agent queue | **⌘⇧A** |
 
 ### Settings
 
@@ -85,6 +88,47 @@ Open settings from the notepad toolbar or with **⌘,**. You can also open the d
 - Toggle formatted vs plain-text paste
 - Pick an accent color
 
+## Overnight agents
+
+Tag any heading section in a note to hand it to an AI agent overnight:
+
+| Tag | What the agent does | Output |
+|-----|---------------------|--------|
+| `@build` | Builds the idea as a project | New folder under the ideas directory, pushed to a **private** GitHub repo with a PR per run |
+| `@research` | Researches the topic on the web | `REPORT.md`, viewable in the queue and saveable as a note |
+| `@automate` | Writes a script plus `install.sh` / `uninstall.sh` | A repo like `@build`. It is **never** activated until you click **Activate…** and review `install.sh` |
+
+- The tag applies to the section of the nearest heading above it, including its sub-headings. Put the tag on the heading line or anywhere under it.
+- Type `@` to get autocomplete. Tags render as status pills. Hover a pill for details, or **⌘-click** it to open the queue.
+- **⌘⇧A** opens the queue: run now, re-run, skip, cancel, open the PR, folder, log or report.
+- Notes are never modified. All state lives in the app data `agent/` folder.
+- Edited sections do not re-run automatically. Click **Re-run** in the queue.
+
+### Setup
+
+1. Install [opencode](https://opencode.ai) and sign in to the providers you want to use.
+2. Optional, for `@build` and `@automate`: run `gh auth login`.
+3. In Settings › Overnight agents, turn the schedule on, then pick a time, the ideas folder and the ordered model list.
+   - The default model order is `claude-agent/claude-opus-5`, then `openai/gpt-5.6-sol`, then `ollama/glm-5.2:cloud`.
+   - When a model hits a usage, rate or auth limit, the next model continues the same session.
+
+The schedule is a macOS LaunchAgent that runs `<app binary> --agent-run --data-dir <app data> --trigger nightly`. If the Mac is asleep at the scheduled time, the run starts on the next wake. You can also run it by hand:
+
+```bash
+notetaker --agent-run --data-dir ~/Library/Application\ Support/test --dry-run   # list what would run
+notetaker --agent-run --data-dir ~/Library/Application\ Support/test             # run now
+```
+
+### Safety model
+
+Agents run unattended through `opencode --standalone run --auto`. The safeguards:
+
+- **Private config dir.** Agents get a mirrored opencode config without your global `AGENTS.md`, skills or permission overrides, and with an unattended-mode prompt.
+- **No GitHub credentials.** `GH_TOKEN` is removed, `gh` points at an empty config, the git credential helper and SSH are disabled, and the repo has no remote while the agent runs. The runner itself pushes and opens the PR afterwards.
+- **Workspace permissions.** A per-workspace `opencode.json` denies `git push`, `gh`, `sudo`, `launchctl`, `crontab`, `brew` and global installs, plus file access outside the workspace.
+
+Residual risk: these are guardrails, not a sandbox. An agent can still read files your user account can read through shell commands, and it can use the network. `@research` reads untrusted web pages. Review every PR before you merge it.
+
 ## Where data is stored
 
 | Data | Location |
@@ -92,6 +136,8 @@ Open settings from the notepad toolbar or with **⌘,**. You can also open the d
 | Notes (`.md` files) | `~/Library/Application Support/test/notes/` |
 | Note metadata (stars, tags) | `~/Library/Application Support/test/notes/metadata.json` |
 | App settings | `~/Library/Application Support/test/app-settings.json` |
+| Agent config, state, run logs, reports | `~/Library/Application Support/test/agent/` |
+| Nightly schedule | `~/Library/LaunchAgents/com.jotit.agent-runner.plist` |
 | Window position/size | `~/Library/Application Support/test/floating-note-window.json` |
 
 > The folder name `test` comes from `identifier` in `src-tauri/tauri.conf.json`. Change it before distributing the app.

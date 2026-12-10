@@ -136,9 +136,17 @@ body,
 	--crepe-color-selected: var(--color-accent);
 	--crepe-color-surface-low: rgb(255 255 255 / 0.05);
 	--crepe-color-surface: rgb(255 255 255 / 0.06);
-	--crepe-font-code: ui-monospace;
-	--crepe-font-default: system-ui;
-	--crepe-font-title: system-ui;
+	--crepe-font-code: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	--crepe-font-default: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+		Helvetica, sans-serif;
+	--crepe-font-title: var(--crepe-font-default);
+	/* Notion-style reading tokens (design doc 14). Zoom scales these via CSS zoom. */
+	--note-font-size: 15px;
+	--note-line-height: 1.55;
+	--note-text: rgb(255 255 255 / 0.86);
+	--note-muted: rgb(255 255 255 / 0.46);
+	--note-border: rgb(255 255 255 / 0.09);
+	--note-font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	--crepe-shadow-1: 0 16px 44px rgb(0 0 0 / 0.42);
 	--crepe-shadow-2: 0 24px 60px rgb(0 0 0 / 0.5);
 }
@@ -191,15 +199,20 @@ body,
 
 #floating-note-editor .ProseMirror {
 	background: transparent !important;
-	padding-left: 1.75rem !important;
-	padding-right: 1.75rem !important;
-	padding-top: 1.5rem !important;
-	padding-bottom: 1.75rem !important;
-	font-family: system-ui, sans-serif !important;
-	font-size: 13px !important;
-	line-height: 1.45 !important;
-	color: rgba(255, 255, 255, 0.95) !important;
+	/* Centered reading measure (max 720px); the left gutter fits the fold chevron + level marker. */
+	padding-left: max(3.25rem, calc((100% - 720px) / 2)) !important;
+	padding-right: max(2rem, calc((100% - 720px) / 2)) !important;
+	padding-top: 1.25rem !important;
+	padding-bottom: 4rem !important;
+	font-family: var(--crepe-font-default) !important;
+	font-size: var(--note-font-size) !important;
+	line-height: var(--note-line-height) !important;
+	color: var(--note-text) !important;
 	outline: none;
+}
+
+#floating-note-editor .ProseMirror > :first-child {
+	margin-top: 0 !important;
 }
 
 #floating-note-editor .ProseMirror:not(.virtual-cursor-enabled) {
@@ -211,10 +224,11 @@ body,
 }
 
 #floating-note-editor .ProseMirror p {
-	padding-top: 0.125rem !important;
-	padding-bottom: 0.125rem !important;
-	font-size: 13px !important;
-	line-height: 1.45 !important;
+	margin: 1px 0 !important;
+	padding-top: 3px !important;
+	padding-bottom: 3px !important;
+	font-size: var(--note-font-size) !important;
+	line-height: var(--note-line-height) !important;
 }
 
 /* Hide Crepe/Milkdown placeholder helper text (e.g. "please enter") on empty lines. */
@@ -226,44 +240,82 @@ body,
 #floating-note-editor .ProseMirror li {
 	margin-top: 0 !important;
 	margin-bottom: 0 !important;
-	font-size: 13px !important;
-	line-height: 1.45 !important;
+	font-size: var(--note-font-size) !important;
+	line-height: var(--note-line-height) !important;
 }
 
 #floating-note-editor .ProseMirror h1 {
-	margin-top: 0.5rem !important;
-	padding-top: 1px !important;
-	padding-bottom: 1px !important;
-	font-family: system-ui, sans-serif !important;
-	font-size: 1.125rem !important;
-	font-weight: 600 !important;
-	line-height: 1.375 !important;
+	margin-top: 1.6em !important;
+	margin-bottom: 0.15em !important;
+	padding-top: 3px !important;
+	padding-bottom: 3px !important;
+	font-family: var(--crepe-font-title) !important;
+	font-size: 1.875em !important;
+	font-weight: 700 !important;
+	line-height: 1.3 !important;
+	letter-spacing: -0.015em;
 	color: #fff !important;
 }
 
 #floating-note-editor .ProseMirror h2 {
-	margin-top: 0.5rem !important;
-	padding-top: 1px !important;
-	padding-bottom: 1px !important;
-	font-family: system-ui, sans-serif !important;
-	font-size: 1rem !important;
+	margin-top: 1.4em !important;
+	margin-bottom: 0.1em !important;
+	padding-top: 3px !important;
+	padding-bottom: 3px !important;
+	font-family: var(--crepe-font-title) !important;
+	font-size: 1.5em !important;
 	font-weight: 600 !important;
-	line-height: 1.375 !important;
+	line-height: 1.3 !important;
+	letter-spacing: -0.01em;
 	color: #fff !important;
 }
 
-#floating-note-editor .ProseMirror h3,
-#floating-note-editor .ProseMirror h4,
-#floating-note-editor .ProseMirror h5,
-#floating-note-editor .ProseMirror h6 {
-	margin-top: 0.375rem !important;
-	padding-top: 1px !important;
-	padding-bottom: 1px !important;
-	font-family: system-ui, sans-serif !important;
-	font-size: 0.875rem !important;
+#floating-note-editor .ProseMirror h3 {
+	margin-top: 1em !important;
+	padding-top: 3px !important;
+	padding-bottom: 3px !important;
+	font-family: var(--crepe-font-title) !important;
+	font-size: 1.25em !important;
 	font-weight: 600 !important;
-	line-height: 1.375 !important;
+	line-height: 1.3 !important;
 	color: #fff !important;
+}
+
+#floating-note-editor .ProseMirror :is(h4, h5, h6) {
+	margin-top: 0.8em !important;
+	padding-top: 3px !important;
+	padding-bottom: 3px !important;
+	font-family: var(--crepe-font-title) !important;
+	font-size: 1.05em !important;
+	font-weight: 600 !important;
+	line-height: 1.35 !important;
+	color: rgb(255 255 255 / 0.92) !important;
+}
+
+/* Heading level marker in the left gutter, shown on hover (design doc 14.5). Purely visual. */
+#floating-note-editor .ProseMirror :is(h1, h2, h3, h4, h5, h6)::before {
+	position: absolute;
+	top: 50%;
+	left: -2.85rem;
+	transform: translateY(-50%);
+	font-family: var(--crepe-font-default);
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	line-height: 1;
+	color: var(--note-muted);
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 120ms ease;
+}
+#floating-note-editor .ProseMirror h1::before { content: "H1"; }
+#floating-note-editor .ProseMirror h2::before { content: "H2"; }
+#floating-note-editor .ProseMirror h3::before { content: "H3"; }
+#floating-note-editor .ProseMirror h4::before { content: "H4"; }
+#floating-note-editor .ProseMirror h5::before { content: "H5"; }
+#floating-note-editor .ProseMirror h6::before { content: "H6"; }
+#floating-note-editor .ProseMirror :is(h1, h2, h3, h4, h5, h6):hover::before {
+	opacity: 1;
 }
 
 /* ── Heading section folding (Apple Notes-style) ── */
@@ -321,14 +373,17 @@ body,
 }
 
 #floating-note-editor .ProseMirror blockquote {
-	margin: 0.5rem 0 !important;
+	margin: 0.35em 0 !important;
 	border: none !important;
-	border-left: 3px solid var(--color-accent) !important;
+	border-left: 3px solid rgb(255 255 255 / 0.78) !important;
 	background: transparent !important;
 	box-shadow: none !important;
-	padding: 0.125rem 0 0.125rem 0.875rem !important;
-	color: rgb(255 255 255 / 0.8) !important;
-	font-style: italic;
+	padding: 0 0 0 0.9em !important;
+	color: var(--note-text) !important;
+}
+
+#floating-note-editor .ProseMirror blockquote p {
+	font-size: calc(var(--note-font-size) * 1.05) !important;
 }
 
 #floating-note-editor .ProseMirror blockquote::before {
@@ -337,37 +392,35 @@ body,
 }
 
 #floating-note-editor .ProseMirror a {
-	color: var(--color-accent) !important;
-	font-weight: 700 !important;
+	color: inherit !important;
+	font-weight: 500 !important;
 	text-decoration: underline;
-	text-decoration-color: color-mix(
-		in srgb,
-		var(--color-accent) 55%,
-		transparent
-	);
-	text-underline-offset: 2px;
+	text-decoration-color: rgb(255 255 255 / 0.3);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
 	cursor: pointer;
+	transition: text-decoration-color 120ms ease, color 120ms ease;
 }
 
 #floating-note-editor .ProseMirror a:hover {
+	color: #fff !important;
 	text-decoration-color: var(--color-accent);
 }
 
 #floating-note-editor .ProseMirror :not(pre) > code {
-	border: 1px solid rgb(255 255 255 / 0.1) !important;
-	border-radius: 0.3rem !important;
-	background: rgb(255 255 255 / 0.06) !important;
-	padding: 0.1rem 0.35rem !important;
-	font-family:
-		ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+	border: none !important;
+	border-radius: 4px !important;
+	background: rgb(135 131 120 / 0.18) !important;
+	padding: 0.2em 0.4em !important;
+	font-family: var(--note-font-mono) !important;
 	font-size: 0.85em !important;
-	color: rgb(255 255 255 / 0.88) !important;
+	color: #eb5757 !important;
 }
 
 #floating-note-editor .ProseMirror ul,
 #floating-note-editor .ProseMirror ol {
-	margin-top: 0.3rem;
-	margin-bottom: 0.3rem;
+	margin-top: 1px;
+	margin-bottom: 1px;
 }
 
 #floating-note-editor .milkdown-list-item-block {
@@ -380,7 +433,8 @@ body,
 }
 
 #floating-note-editor .milkdown-list-item-block li {
-	gap: 0.5rem;
+	gap: 0.35rem;
+	padding: 1px 0;
 }
 
 #floating-note-editor .milkdown-list-item-block > .list-item > .children {
@@ -388,21 +442,22 @@ body,
 	flex: 1;
 }
 
-/* Match the 1.45 text line-height: a taller gutter stretches the row, so selection highlight
+/* Match the text line-height (--note-line-height): a taller gutter stretches the row, so selection highlight
    on the last bullet would bleed into the line below it. */
 #floating-note-editor .milkdown-list-item-block li .label-wrapper {
 	display: flex;
-	height: 1.45em;
+	height: calc(var(--note-line-height) * 1em);
 	width: 18px;
 	flex-shrink: 0;
 	align-items: center;
 	justify-content: center;
-	padding-top: 0;
+	/* Line up with the paragraph's 3px block padding. */
+	padding-top: 3px;
 }
 
 #floating-note-editor .milkdown-list-item-block li .label-wrapper .label {
 	display: flex;
-	height: 1.45em;
+	height: calc(var(--note-line-height) * 1em);
 	width: 100px;
 	align-items: center;
 	justify-content: center;
@@ -433,30 +488,71 @@ body,
 	transform-origin: center;
 }
 
+/* Notion-style bullets that cycle by depth: disc → circle → square. Crepe's SVG is hidden and
+   the bullet is drawn with ::before so it follows the text color. */
+#floating-note-editor .milkdown-list-item-block li .label-wrapper .label.bullet svg {
+	display: none;
+}
+#floating-note-editor .milkdown-list-item-block li .label-wrapper .label.bullet::before {
+	content: "";
+	width: 6px;
+	height: 6px;
+	border-radius: 999px;
+	background: rgb(255 255 255 / 0.78);
+}
 #floating-note-editor
+	.milkdown-list-item-block
 	.milkdown-list-item-block
 	li
 	.label-wrapper
-	.label.bullet
-	svg {
-	fill: var(--color-accent);
-	color: var(--color-accent);
+	.label.bullet::before {
+	background: transparent;
+	box-shadow: inset 0 0 0 1.25px rgb(255 255 255 / 0.78);
+}
+#floating-note-editor
+	.milkdown-list-item-block
+	.milkdown-list-item-block
+	.milkdown-list-item-block
+	li
+	.label-wrapper
+	.label.bullet::before {
+	border-radius: 1px;
+	background: rgb(255 255 255 / 0.78);
+	box-shadow: none;
+	width: 5px;
+	height: 5px;
+}
+#floating-note-editor .milkdown-list-item-block li .label-wrapper .label.ordered,
+#floating-note-editor .milkdown-list-item-block li .label-wrapper .label:not(.bullet):not(.checked):not(.unchecked) {
+	color: rgb(255 255 255 / 0.7);
+	font-variant-numeric: tabular-nums;
 }
 
-#floating-note-editor
-	.milkdown-list-item-block
-	li
-	.label-wrapper
-	.label.checked
-	svg,
-#floating-note-editor
-	.milkdown-list-item-block
-	li
-	.label-wrapper
-	.label.unchecked
-	svg {
-	fill: var(--color-accent);
-	color: var(--color-accent);
+/* Checkboxes: 16px rounded square; checked = accent fill with a white check. */
+#floating-note-editor .milkdown-list-item-block li .label-wrapper .label.checked svg,
+#floating-note-editor .milkdown-list-item-block li .label-wrapper .label.unchecked svg {
+	display: none;
+}
+#floating-note-editor .milkdown-list-item-block li .label-wrapper .label:is(.checked, .unchecked)::before {
+	content: "";
+	width: 16px;
+	height: 16px;
+	box-sizing: border-box;
+	border-radius: 3px;
+	border: 1.5px solid rgb(255 255 255 / 0.5);
+	cursor: pointer;
+	transition: background-color 120ms ease, border-color 120ms ease;
+}
+#floating-note-editor .milkdown-list-item-block li .label-wrapper .label.unchecked:hover::before {
+	background: rgb(255 255 255 / 0.08);
+}
+#floating-note-editor .milkdown-list-item-block li .label-wrapper .label.checked::before {
+	border-color: var(--color-accent);
+	background-color: var(--color-accent);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-7' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+	background-size: 12px 12px;
+	background-position: center;
+	background-repeat: no-repeat;
 }
 
 /* Gray out + strike through checked to-dos. Gated on the "Completed tasks" setting, which the
@@ -465,6 +561,7 @@ body,
 	.milkdown-list-item-block
 	li:has(> .label-wrapper > .label.checked)
 	> .children
+	> .content-dom
 	> p {
 	text-decoration: line-through !important;
 	text-decoration-color: rgb(255 255 255 / 0.45) !important;
@@ -474,32 +571,67 @@ body,
 
 #floating-note-editor .ProseMirror hr {
 	border: none;
-	margin: 0.5rem 0;
-	height: 15px;
+	margin: 1.25em 0;
+	height: 13px;
 	padding: 6px 0;
 	background-clip: content-box;
-	background-color: color-mix(
-		in srgb,
-		var(--color-accent),
-		rgb(255 255 255 / 0.5) 50%
-	);
+	background-color: rgb(255 255 255 / 0.12);
 }
 
 #floating-note-editor .ProseMirror .monofont-block {
-	background: rgb(255 255 255 / 0.08);
-	font-family:
-		ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-	padding: 0.5rem 0.75rem;
-	border-radius: 0.5rem;
+	background: rgb(255 255 255 / 0.04);
+	font-family: var(--note-font-mono);
+	font-size: 0.875em;
+	padding: 0.75rem 1rem;
+	border-radius: 6px;
 	margin: 0.5rem 0;
 }
 
 #floating-note-editor .milkdown-code-block {
 	margin: 0.5rem 0;
-	border: 1px solid rgb(255 255 255 / 0.1);
-	border-radius: 0.5rem;
-	background: rgb(255 255 255 / 0.05);
+	padding: 32px 4px 10px !important;
+	border: none;
+	border-radius: 6px;
+	background: rgb(255 255 255 / 0.04) !important;
 	overflow: hidden;
+}
+
+/* Language label top-left, copy button top-right on hover (Notion-style). */
+#floating-note-editor .milkdown-code-block .tools {
+	position: absolute;
+	top: 6px;
+	left: 10px;
+	right: 10px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	z-index: 2;
+}
+#floating-note-editor .milkdown-code-block .language-button {
+	height: 22px;
+	padding: 0 6px !important;
+	border-radius: 4px;
+	background: transparent !important;
+	font-family: var(--crepe-font-default);
+	font-size: 11px !important;
+	font-weight: 500;
+	color: var(--note-muted) !important;
+	gap: 2px;
+	opacity: 1 !important;
+}
+#floating-note-editor .milkdown-code-block .language-button:hover {
+	background: rgb(255 255 255 / 0.08) !important;
+	color: rgb(255 255 255 / 0.8) !important;
+}
+#floating-note-editor .milkdown-code-block .copy-button {
+	opacity: 0;
+	font-size: 11px !important;
+	color: var(--note-muted) !important;
+	transition: opacity 120ms ease;
+}
+#floating-note-editor .milkdown-code-block:hover .copy-button,
+#floating-note-editor .milkdown-code-block .copy-button[data-copied] {
+	opacity: 1;
 }
 
 #floating-note-editor .milkdown-code-block .cm-editor,
@@ -509,12 +641,10 @@ body,
 }
 
 #floating-note-editor .milkdown-code-block .cm-content {
-	font-family:
-		ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+	font-family: var(--note-font-mono) !important;
 	font-size: 0.85em !important;
-	line-height: 1.5 !important;
-	color: rgb(255 255 255 / 0.88) !important;
-	padding: 0.75rem 0.875rem !important;
+	line-height: 1.6 !important;
+	padding: 0.25rem 0.75rem 0.5rem !important;
 }
 
 #floating-note-editor .milkdown-code-block .cm-gutters {
@@ -601,4 +731,59 @@ body,
 #floating-note-editor .editor-search-match.active {
 	background: rgba(255, 140, 50, 0.55);
 	box-shadow: 0 0 0 1px rgba(255, 140, 50, 0.8);
+}
+
+/* ── Tables (design doc 14.3) ── */
+#floating-note-editor .milkdown-table-block {
+	margin: 0.5rem 0;
+	overflow-x: auto;
+}
+#floating-note-editor .milkdown-table-block table {
+	width: 100%;
+	border-collapse: collapse;
+	border-radius: 0 !important;
+}
+#floating-note-editor .milkdown-table-block :is(th, td) {
+	border: 1px solid var(--note-border) !important;
+	padding: 7px 9px !important;
+	font-size: var(--note-font-size);
+	vertical-align: top;
+}
+#floating-note-editor .milkdown-table-block th {
+	background: rgb(255 255 255 / 0.03) !important;
+	font-weight: 600 !important;
+	color: rgb(255 255 255 / 0.92);
+	text-align: left;
+}
+#floating-note-editor .milkdown-table-block :is(th, td) p {
+	padding: 0 !important;
+	margin: 0 !important;
+}
+
+/* ── Images (design doc 14.4) ── */
+#floating-note-editor .milkdown-image-block .image-wrapper img,
+#floating-note-editor .milkdown-image-inline img {
+	max-width: 100%;
+	border-radius: 6px;
+	box-shadow: 0 6px 24px rgb(0 0 0 / 0.35);
+}
+#floating-note-editor .milkdown-image-block.selected .image-wrapper img,
+#floating-note-editor .milkdown-image-block .image-wrapper:has(.ProseMirror-selectednode) img {
+	outline: 2px solid var(--color-accent);
+	outline-offset: 2px;
+}
+#floating-note-editor .milkdown-image-block .caption-input {
+	background: transparent !important;
+	text-align: center;
+	font-size: 0.875em !important;
+	color: var(--note-muted) !important;
+}
+
+/* ── Read-only report viewer inside the agent queue ── */
+#floating-note-editor .report-viewer .milkdown {
+	height: auto;
+}
+#floating-note-editor .report-viewer .milkdown .editor {
+	margin-top: 0;
+	overflow: visible;
 }

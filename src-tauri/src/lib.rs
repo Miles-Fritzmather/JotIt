@@ -1,6 +1,7 @@
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
+pub mod agent;
 mod notepad;
 
 use tauri::Manager;
@@ -372,8 +373,13 @@ mod macos {
     ) -> tauri::Result<()> {
         let ptr = window.ns_window()? as *mut NSWindow;
         let obj = unsafe { &*(ptr as *mut AnyObject) };
-        unsafe {
-            AnyObject::set_class(obj, NSPanel::class());
+        // Reclassing an Objective-C object is inherently unsafe. It only needs to happen once;
+        // doing it again on every shortcut press needlessly mutates live AppKit state.
+        let is_panel: bool = unsafe { msg_send![obj, isKindOfClass: NSPanel::class()] };
+        if !is_panel {
+            unsafe {
+                AnyObject::set_class(obj, NSPanel::class());
+            }
         }
 
         let w = unsafe { &*ptr };
@@ -591,15 +597,38 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init());
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
-    let builder = builder.plugin(notepad::shortcut_plugin()).setup(|app| {
-        #[cfg(target_os = "macos")]
-        app.handle()
-            .set_activation_policy(tauri::ActivationPolicy::Accessory)?;
+    let builder = builder
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
+        .plugin(notepad::shortcut_plugin())
+        .setup(|app| {
+            #[cfg(target_os = "macos")]
+            if let Err(error) = app
+                .handle()
+                .set_activation_policy(tauri::ActivationPolicy::Accessory)
+            {
+                eprintln!("accessory activation policy: {error}");
+            }
 
-        notepad::prefetch_hidden(app.handle()).map_err(|e| e.to_string())?;
-        notepad::apply_global_shortcut(app.handle()).map_err(|e| e.to_string())?;
-        Ok(())
-    });
+            // A transient WindowServer or shortcut registration failure should not terminate the
+            // background process. The window can be created on demand and the shortcut can be
+            // changed from settings later.
+            if let Err(error) = notepad::prefetch_hidden(app.handle()) {
+                eprintln!("floating-note prefetch: {error}");
+            }
+            if let Err(error) = notepad::apply_global_shortcut(app.handle()) {
+                eprintln!("floating-note shortcut: {error}");
+            }
+            if let Err(error) = settings::sync_start_on_login(app.handle()) {
+                eprintln!("start on login: {error}");
+            }
+            if let Err(error) = agent::commands::sync_launch_agent(app.handle()) {
+                eprintln!("agent launch agent: {error}");
+            }
+            Ok(())
+        });
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let builder = builder.invoke_handler(tauri::generate_handler![
         notepad::list_notes,
@@ -617,9 +646,23 @@ pub fn run() {
         settings::set_paste_with_formatting,
         settings::set_hide_on_screen_share,
         settings::set_strike_completed_tasks,
+        settings::set_start_on_login,
         settings::set_shortcut,
         settings::reveal_notes_directory,
-        settings::open_settings
+        settings::open_settings,
+        agent::commands::agent_get_config,
+        agent::commands::agent_set_config,
+        agent::commands::agent_list_jobs,
+        agent::commands::agent_get_status,
+        agent::commands::agent_run_now,
+        agent::commands::agent_rerun,
+        agent::commands::agent_skip,
+        agent::commands::agent_cancel,
+        agent::commands::agent_read_report,
+        agent::commands::agent_automation_preview,
+        agent::commands::agent_activate_automation,
+        agent::commands::agent_list_models,
+        agent::commands::agent_open_path
     ]);
 
     builder

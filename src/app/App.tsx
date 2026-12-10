@@ -8,11 +8,13 @@ import {
 	setAccentColor,
 	setHideOnScreenShare,
 	setPasteWithFormatting,
+	setStartOnLogin,
 	setStrikeCompletedTasks,
 } from "../theme";
 import { setShortcutOverrides } from "../notepad/lib/shortcuts";
 import { pickAndImportMarkdownFiles } from "../notepad/notes";
 import { ShortcutSettings } from "../notepad/ShortcutSettings";
+import { AgentSettings } from "../notepad/agent/AgentSettings";
 import "./App.css";
 
 function messageFromError(error: unknown) {
@@ -26,6 +28,7 @@ function App() {
 	const [pasteWithFormatting, setPasteWithFormattingState] = useState(true);
 	const [hideOnScreenShare, setHideOnScreenShareState] = useState(false);
 	const [strikeCompletedTasks, setStrikeCompletedTasksState] = useState(true);
+	const [startOnLogin, setStartOnLoginState] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const saveTimerRef = useRef<number | null>(null);
 
@@ -42,6 +45,7 @@ function App() {
 				setPasteWithFormattingState(settings.pasteWithFormatting);
 				setHideOnScreenShareState(settings.hideOnScreenShare);
 				setStrikeCompletedTasksState(settings.strikeCompletedTasks);
+				setStartOnLoginState(settings.startOnLogin);
 				setShortcutOverrides(settings.shortcuts);
 			})
 			.catch((loadError) => {
@@ -117,6 +121,18 @@ function App() {
 					`Could not save completed tasks setting: ${messageFromError(saveError)}`,
 				),
 			);
+	}, []);
+
+	const onStartOnLoginChange = useCallback((enabled: boolean) => {
+		setStartOnLoginState(enabled);
+		void setStartOnLogin(enabled)
+			.then(() => setError(null))
+			.catch((saveError) => {
+				setStartOnLoginState(!enabled);
+				setError(
+					`Could not update login setting: ${messageFromError(saveError)}`,
+				);
+			});
 	}, []);
 
 	return (
@@ -216,6 +232,41 @@ function App() {
 
 			<section className="flex flex-col gap-2">
 				<span className="text-[13px] font-medium text-white/80">
+					Start on login
+				</span>
+				<div className="flex gap-2">
+					<button
+						type="button"
+						aria-pressed={startOnLogin}
+						onClick={() => onStartOnLoginChange(true)}
+						className={`rounded-md border px-3 py-2 text-[12px] transition-colors ${
+							startOnLogin
+								? "border-accent/50 bg-accent/16 text-white"
+								: "border-white/15 bg-white/6 text-white/80 hover:bg-white/12 hover:text-white"
+						}`}
+					>
+						On
+					</button>
+					<button
+						type="button"
+						aria-pressed={!startOnLogin}
+						onClick={() => onStartOnLoginChange(false)}
+						className={`rounded-md border px-3 py-2 text-[12px] transition-colors ${
+							!startOnLogin
+								? "border-accent/50 bg-accent/16 text-white"
+								: "border-white/15 bg-white/6 text-white/80 hover:bg-white/12 hover:text-white"
+						}`}
+					>
+						Off
+					</button>
+				</div>
+				<p className="text-[12px] text-white/35">
+					Keep the global notepad shortcut available after signing in.
+				</p>
+			</section>
+
+			<section className="flex flex-col gap-2">
+				<span className="text-[13px] font-medium text-white/80">
 					Screen sharing
 				</span>
 				<div className="flex gap-2">
@@ -283,6 +334,8 @@ function App() {
 					Strike through grays out checked to-do items.
 				</p>
 			</section>
+
+			<AgentSettings onError={setError} />
 
 			<ShortcutSettings onError={setError} />
 

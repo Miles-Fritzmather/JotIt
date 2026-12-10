@@ -1,5 +1,6 @@
 import {
 	AlertTriangleIcon,
+	BotIcon,
 	ChevronDownIcon,
 	ChevronUpIcon,
 	SettingsIcon,
@@ -20,6 +21,7 @@ import {
 	setHideOnScreenShare,
 	setPasteWithFormatting,
 	setStrikeCompletedTasks,
+	subscribeStrikeCompletedTasks,
 } from "../theme";
 import { IconButton } from "./Button";
 import {
@@ -46,6 +48,10 @@ import { useFocus } from "./providers/useFocus";
 import { useNotes } from "./providers/useNotes";
 import "./styling/main.css";
 import TableOfContents from "./TableOfContents";
+import { AgentSettings } from "./agent/AgentSettings";
+import { AgentHoverCard } from "./agent/HoverCard";
+import { QueuePanel } from "./agent/QueuePanel";
+import { OPEN_QUEUE_EVENT, startAgentStore } from "./agent/store";
 
 const FloatingNoteEditor = () => {
 	const { setError, error, cleanError } = useErrors();
@@ -58,6 +64,9 @@ const FloatingNoteEditor = () => {
 		title: string;
 	} | null>(null);
 	const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+	const [queue, setQueue] = useState<{ open: boolean; focusJobId?: string }>({
+		open: false,
+	});
 	const [notesDirectory, setNotesDirectory] = useState("");
 	const [accent, setAccent] = useState("#ff6363");
 	const [, setBackdropModeState] = useState<BackdropMode>("glass");
@@ -66,6 +75,7 @@ const FloatingNoteEditor = () => {
 	const [strikeCompletedTasks, setStrikeCompletedTasksState] = useState(true);
 	const [settingsError, setSettingsError] = useState<string | null>(null);
 	const searchInputRef = useRef<HTMLInputElement>(null);
+	const notePickerRef = useRef<HTMLDivElement>(null);
 	const findInputRef = useRef<HTMLInputElement>(null);
 	const [editorZoom, setEditorZoom] = useState(loadEditorZoom);
 	const [isFindOpen, setIsFindOpen] = useState(false);
@@ -207,6 +217,17 @@ const FloatingNoteEditor = () => {
 	}, []);
 
 	useEffect(() => {
+		startAgentStore();
+		const onOpenQueue = (event: Event) => {
+			const detail = (event as CustomEvent<{ jobId?: string }>).detail;
+			setIsSearchOpen(false);
+			setQueue({ open: true, focusJobId: detail?.jobId });
+		};
+		window.addEventListener(OPEN_QUEUE_EVENT, onOpenQueue);
+		return () => window.removeEventListener(OPEN_QUEUE_EVENT, onOpenQueue);
+	}, []);
+
+	useEffect(() => {
 		const handleKeyDown = (event: KeyboardEvent) => {
 			// The shortcut recorder owns the keyboard while capturing a new combo.
 			if (isRecordingShortcutRef.current) {
@@ -254,6 +275,14 @@ const FloatingNoteEditor = () => {
 					setIsSearchOpen(false);
 					setDeleteTarget({ id: activeNote.id, title: activeNote.title });
 				}
+				return;
+			}
+
+			if (shortcutMatches("agentQueue", event)) {
+				event.preventDefault();
+				event.stopPropagation();
+				setIsSearchOpen(false);
+				setQueue((current) => ({ open: !current.open }));
 				return;
 			}
 
@@ -329,6 +358,33 @@ const FloatingNoteEditor = () => {
 			searchInputRef.current?.focus();
 			searchInputRef.current?.select();
 		});
+	}, [isSearchOpen]);
+
+	useEffect(() => {
+		if (!isSearchOpen) {
+			return;
+		}
+
+		const handleOutsidePointerDown = (event: PointerEvent) => {
+			const target = event.target;
+			if (
+				target instanceof Node &&
+				notePickerRef.current &&
+				!notePickerRef.current.contains(target)
+			) {
+				setIsSearchOpen(false);
+				setSearchQuery("");
+			}
+		};
+
+		window.addEventListener("pointerdown", handleOutsidePointerDown, {
+			capture: true,
+		});
+		return () => {
+			window.removeEventListener("pointerdown", handleOutsidePointerDown, {
+				capture: true,
+			});
+		};
 	}, [isSearchOpen]);
 
 	useEffect(() => {
@@ -438,6 +494,29 @@ const FloatingNoteEditor = () => {
 			if (accentSaveTimerRef.current !== null) {
 				window.clearTimeout(accentSaveTimerRef.current);
 			}
+		};
+	}, []);
+
+	useEffect(() => {
+		let disposed = false;
+		let unlisten: (() => void) | undefined;
+		void subscribeStrikeCompletedTasks((enabled) => {
+			setStrikeCompletedTasksState(enabled);
+		})
+			.then((stopListening) => {
+				if (disposed) {
+					stopListening();
+				} else {
+					unlisten = stopListening;
+				}
+			})
+			.catch(() => {
+				// The initial settings load above still provides the persisted fallback.
+			});
+
+		return () => {
+			disposed = true;
+			unlisten?.();
 		};
 	}, []);
 
@@ -640,6 +719,13 @@ const FloatingNoteEditor = () => {
 						/>
 						<IconButton
 							type="button"
+							onClick={() => setQueue((current) => ({ open: !current.open }))}
+							aria-label="Agent queue"
+							title="Agent queue (⌘⇧A)"
+							icon={<BotIcon className="w-4 h-4" />}
+						/>
+						<IconButton
+							type="button"
 							onClick={openInNoteSettings}
 							aria-label="Open settings"
 							title="Settings (⌘,)"
@@ -664,8 +750,21 @@ const FloatingNoteEditor = () => {
 				<AlertTriangleIcon className="w-4 h-4" />
 				<span className="text-error">{cleanError}</span>
 			</HStack>
+			<AgentHoverCard onError={(message) => setError(message)} />
+			{queue.open ? (
+				<QueuePanel
+					focusJobId={queue.focusJobId}
+					activeNoteId={activeNote?.id}
+					onClose={() => setQueue({ open: false })}
+					loadNote={loadNote}
+					onError={(message) => setError(message)}
+				/>
+			) : null}
 			{isSearchOpen ? (
-				<div className="absolute inset-x-4 top-14 z-40 overflow-hidden rounded-lg border border-white/15 bg-neutral-950/10 backdrop-blur-2xl">
+				<div
+					ref={notePickerRef}
+					className="absolute inset-x-4 top-14 z-40 overflow-hidden rounded-lg border border-white/15 bg-neutral-950/10 backdrop-blur-2xl"
+				>
 					<input
 						ref={searchInputRef}
 						value={searchQuery}
@@ -1022,6 +1121,7 @@ const FloatingNoteEditor = () => {
 										Strike through grays out checked to-do items.
 									</p>
 								</section>
+								<AgentSettings onError={setSettingsError} />
 								<ShortcutSettings
 									onError={setSettingsError}
 									onRecordingChange={handleShortcutRecordingChange}

@@ -9,12 +9,15 @@ export interface AppSettings {
 	pasteWithFormatting: boolean;
 	hideOnScreenShare: boolean;
 	strikeCompletedTasks: boolean;
+	startOnLogin: boolean;
 	/** Shortcut overrides by action id; actions without an entry use the built-in defaults. */
 	shortcuts: Record<string, string>;
 	notesDirectory: string;
 }
 
 const ACCENT_CHANGED_EVENT = "settings://accent-changed";
+const STRIKE_COMPLETED_TASKS_CHANGED_EVENT =
+	"settings://strike-completed-tasks-changed";
 
 export function getSettings() {
 	return invoke<AppSettings>("get_settings");
@@ -38,6 +41,19 @@ export function setHideOnScreenShare(hideOnScreenShare: boolean) {
 
 export function setStrikeCompletedTasks(strikeCompletedTasks: boolean) {
 	return invoke<void>("set_strike_completed_tasks", { strikeCompletedTasks });
+}
+
+export function subscribeStrikeCompletedTasks(
+	onChange: (enabled: boolean) => void,
+) {
+	return listen<boolean>(
+		STRIKE_COMPLETED_TASKS_CHANGED_EVENT,
+		(event) => onChange(event.payload),
+	);
+}
+
+export function setStartOnLogin(startOnLogin: boolean) {
+	return invoke<void>("set_start_on_login", { startOnLogin });
 }
 
 /** Persist a shortcut override; pass null to clear it back to the default. */
